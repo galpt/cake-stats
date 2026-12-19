@@ -1,0 +1,63 @@
+qdisc cake_mq 1: dev eth0 root refcnt 6 
+qdisc cake 0: dev eth0 parent 1:1 refcnt 2 bandwidth 100Mbit diffserv4 dual-srchost nat nowash no-ack-filter split-gso rtt 100ms atm overhead 48 memlimit 32Mb 
+ Sent 200000000 bytes 700000 pkt (dropped 100, overlimits 1000000 requeues 0) 
+ backlog 0b 0p requeues 0
+ memory used: 100000b of 32Mb
+ capacity estimate: 100Mbit
+ min/max network layer size:           28 /    1500
+ min/max overhead-adjusted size:      106 /    1749
+ average network hdr offset:           14
+
+                   Bulk  Best Effort        Video        Voice
+  thresh       6250Kbit      100Mbit       50Mbit    25000Kbit
+  target          5.8ms          5ms          5ms          5ms
+  interval        101ms        100ms        100ms        100ms
+  pk_delay          0us        400us         20us        500us
+  av_delay          0us         30us          4us         40us
+  sp_delay          0us          3us          1us          1us
+  backlog            0b           0b           0b           0b
+  pkts                0       697000          100         4200
+  bytes               0    201000000        10000       600000
+  way_inds            0        10000            0           10
+  way_miss            0         8000           50          150
+  way_cols            0            0            0            0
+  drops               0          100            0            0
+  marks               0            0            0            0
+  ack_drop            0            0            0            0
+  sp_flows            0            1            0            1
+  bk_flows            0            1            0            0
+  un_flows            0            0            0            0
+  max_len             0        16000          300          400
+  quantum           300         1514          762          381
+
+qdisc cake 0: dev eth0 parent 1:2 refcnt 2 bandwidth 100Mbit diffserv4 dual-srchost nat nowash no-ack-filter split-gso rtt 100ms atm overhead 48 memlimit 32Mb 
+ Sent 250000000 bytes 900000 pkt (dropped 150, overlimits 1200000 requeues 5) 
+ backlog 0b 0p requeues 0
+ memory used: 120000b of 32Mb
+ capacity estimate: 100Mbit
+ min/max network layer size:           28 /    1500
+ min/max overhead-adjusted size:      106 /    1749
+ average network hdr offset:           14
+
+                   Bulk  Best Effort        Video        Voice
+  thresh       6250Kbit      100Mbit       50Mbit    25000Kbit
+  target          5.8ms          5ms          5ms          5ms
+  interval        101ms        100ms        100ms        100ms
+  pk_delay          0us        600us         30us        700us
+  av_delay          0us         50us          6us         60us
+  sp_delay          0us          5us          2us          2us
+  backlog            0b           0b           0b           0b
+  pkts                0       897000          150         6300
+  bytes               0    251000000        15000       900000
+  way_inds            0        15000            0           15
+  way_miss            0        10000           80          200
+  way_cols            0            0            0            0
+  drops               0          150            0            0
+  marks               0            0            0            0
+  ack_drop            0            0            0            0
+  sp_flows            0            1            0            1
+  bk_flows            0            1            0            0
+  un_flows            0            0            0            0
+  max_len             0        24000          400          500
+  quantum           300         1514          762          381
+

@@ -1,0 +1,131 @@
+qdisc cake_mq 803a: dev ifb4eth1 root refcnt 6 bandwidth 650Mbit diffserv4 flows nat nowash no-ack-filter split-gso rtt 20ms noatm overhead 4 mpu 84
+ Sent 2556898768 bytes 2425974 pkt (dropped 125092, overlimits 3080054 requeues 0)
+ backlog 0b 0p requeues 0
+qdisc cake 0: dev ifb4eth1 parent 803a:4 refcnt 2 bandwidth 650Mbit diffserv4 flows nat nowash no-ack-filter split-gso rtt 20ms noatm overhead 4 mpu 84
+ Sent 631838897 bytes 581902 pkt (dropped 33222, overlimits 723738 requeues 0)
+ backlog 0b 0p requeues 0
+ memory used: 3264768b of 6500000b
+ capacity estimate: 0bit
+ min/max network layer size:           46 /    1500
+ min/max overhead-adjusted size:       84 /    1504
+ active queues:                         1
+ average network hdr offset:           14
+
+                   Bulk  Best Effort        Video        Voice
+  thresh      40625Kbit      650Mbit   162500Kbit      650Mbit
+  target            1ms          1ms          1ms          1ms
+  interval         20ms         20ms         20ms         20ms
+  pk_delay          0us         77us         68us         20us
+  av_delay          0us          9us          5us          1us
+  sp_delay          0us          1us          1us          1us
+  backlog            0b           0b           0b           0b
+  pkts                0       614870          105          149
+  bytes               0    682074289        36230        21688
+  way_inds            0            0            0            0
+  way_miss            0          151           18            9
+  way_cols            0            0            0            0
+  drops               0        33222            0            0
+  marks               0            0            0            0
+  ack_drop            0            0            0            0
+  sp_flows            0            1            0            1
+  bk_flows            0            1            0            0
+  un_flows            0            0            0            0
+  max_len             0        34822         2584          285
+  quantum          1239         1514         1514         1514
+
+qdisc cake 0: dev ifb4eth1 parent 803a:3 refcnt 2 bandwidth 650Mbit diffserv4 flows nat nowash no-ack-filter split-gso rtt 20ms noatm overhead 4 mpu 84
+ Sent 760175966 bytes 920414 pkt (dropped 42417, overlimits 1234834 requeues 0)
+ backlog 0b 0p requeues 0
+ memory used: 5241600b of 6500000b
+ capacity estimate: 0bit
+ min/max network layer size:           46 /    1500
+ min/max overhead-adjusted size:       84 /    1504
+ active queues:                         2
+ average network hdr offset:           14
+
+                   Bulk  Best Effort        Video        Voice
+  thresh      40625Kbit      325Mbit   162500Kbit   216666Kbit
+  target            1ms          1ms          1ms          1ms
+  interval         20ms         20ms         20ms         20ms
+  pk_delay          0us         43us        108us          6us
+  av_delay          0us          5us          8us          0us
+  sp_delay          0us          0us          1us          0us
+  backlog            0b           0b           0b           0b
+  pkts                0       962565          252           14
+  bytes               0    824311205        75735         2629
+  way_inds            0            0            0            0
+  way_miss            0          118           26            8
+  way_cols            0            0            0            0
+  drops               0        42417            0            0
+  marks               0            0            0            0
+  ack_drop            0            0            0            0
+  sp_flows            0            1            0            0
+  bk_flows            0            0            0            0
+  un_flows            0            0            0            0
+  max_len             0        36336         2168          415
+  quantum          1239         1514         1514         1514
+
+qdisc cake 0: dev ifb4eth1 parent 803a:2 refcnt 2 bandwidth 650Mbit diffserv4 flows nat nowash no-ack-filter split-gso rtt 20ms noatm overhead 4 mpu 84
+ Sent 669378520 bytes 542353 pkt (dropped 35865, overlimits 708234 requeues 0)
+ backlog 0b 0p requeues 0
+ memory used: 6609408b of 6500000b
+ capacity estimate: 0bit
+ min/max network layer size:           46 /    1500
+ min/max overhead-adjusted size:       84 /    1504
+ active queues:                         3
+ average network hdr offset:           14
+
+                   Bulk  Best Effort        Video        Voice
+  thresh      40625Kbit      325Mbit   162500Kbit   216666Kbit
+  target            1ms          1ms          1ms          1ms
+  interval         20ms         20ms         20ms         20ms
+  pk_delay          0us         43us        234us        173us
+  av_delay          0us          8us         36us         10us
+  sp_delay          0us          1us          2us          2us
+  backlog            0b           0b           0b           0b
+  pkts                0       578780          187           48
+  bytes               0    723652284       187171        41432
+  way_inds            0            0            0            0
+  way_miss            0          121           10            5
+  way_cols            0            0            0            0
+  drops               0        35865            0            0
+  marks               0            0            0            0
+  ack_drop            0            0            0            0
+  sp_flows            0            1            0            0
+  bk_flows            0            1            0            0
+  un_flows            0            0            0            0
+  max_len             0        39364        14741        11628
+  quantum          1239         1514         1514         1514
+
+qdisc cake 0: dev ifb4eth1 parent 803a:1 refcnt 2 bandwidth 650Mbit diffserv4 flows nat nowash no-ack-filter split-gso rtt 20ms noatm overhead 4 mpu 84
+ Sent 495505385 bytes 381305 pkt (dropped 13588, overlimits 413248 requeues 0)
+ backlog 0b 0p requeues 0
+ memory used: 2163200b of 6500000b
+ capacity estimate: 0bit
+ min/max network layer size:           46 /    1500
+ min/max overhead-adjusted size:       84 /    1504
+ active queues:                         1
+ average network hdr offset:           14
+
+                   Bulk  Best Effort        Video        Voice
+  thresh      40625Kbit   162500Kbit      325Mbit   162500Kbit
+  target            1ms          1ms          1ms          1ms
+  interval         20ms         20ms         20ms         20ms
+  pk_delay          0us         47us         66us         13us
+  av_delay          0us          6us          2us          2us
+  sp_delay          0us          1us          1us          0us
+  backlog            0b           0b           0b           0b
+  pkts                0       388264           50         8819
+  bytes               0    515675702        25430       535115
+  way_inds            0            0            0            0
+  way_miss            0          130            8            6
+  way_cols            0            0            0            0
+  drops               0        13588            0            0
+  marks               0            0            0            0
+  ack_drop            0            0            0            0
+  sp_flows            0            1            0            0
+  bk_flows            0            1            0            0
+  un_flows            0            0            0            0
+  max_len             0        34822         5288         2932
+  quantum          1239         1514         1514         1514
+

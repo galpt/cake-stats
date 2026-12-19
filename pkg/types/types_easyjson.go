@@ -62,7 +62,25 @@ func easyjson6601e8cdDecodeGithubComGalptCakeStatsPkgTypes(in *jlexer.Lexer, out
 			if in.IsNull() {
 				in.Skip()
 			} else {
-				out.UpdatedAt = string(in.String())
+				out.UpdatedAt = float64(in.Float64())
+			}
+		case "interval_ms":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.IntervalMs = int64(in.Int64())
+			}
+		case "history_capacity":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.HistoryCapacity = int(in.Int())
+			}
+		case "error":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Error = string(in.String())
 			}
 		default:
 			in.SkipRecursive()
@@ -97,7 +115,22 @@ func easyjson6601e8cdEncodeGithubComGalptCakeStatsPkgTypes(out *jwriter.Writer, 
 	{
 		const prefix string = ",\"updated_at\":"
 		out.RawString(prefix)
-		out.String(string(in.UpdatedAt))
+		out.Float64(float64(in.UpdatedAt))
+	}
+	{
+		const prefix string = ",\"interval_ms\":"
+		out.RawString(prefix)
+		out.Int64(int64(in.IntervalMs))
+	}
+	{
+		const prefix string = ",\"history_capacity\":"
+		out.RawString(prefix)
+		out.Int(int(in.HistoryCapacity))
+	}
+	{
+		const prefix string = ",\"error\":"
+		out.RawString(prefix)
+		out.String(string(in.Error))
 	}
 	out.RawByte('}')
 }
@@ -143,7 +176,7 @@ func easyjson6601e8cdDecodeGithubComGalptCakeStatsPkgTypes1(in *jlexer.Lexer, ou
 			if in.IsNull() {
 				in.Skip()
 			} else {
-				out.T = int64(in.Int64())
+				out.T = float64(in.Float64())
 			}
 		case "tx":
 			if in.IsNull() {
@@ -186,7 +219,7 @@ func easyjson6601e8cdEncodeGithubComGalptCakeStatsPkgTypes1(out *jwriter.Writer,
 	{
 		const prefix string = ",\"t\":"
 		out.RawString(prefix[1:])
-		out.Int64(int64(in.T))
+		out.Float64(float64(in.T))
 	}
 	{
 		const prefix string = ",\"tx\":"
@@ -533,6 +566,12 @@ func easyjson6601e8cdDecodeGithubComGalptCakeStatsPkgTypes3(in *jlexer.Lexer, ou
 		key := in.UnsafeFieldName(false)
 		in.WantColon()
 		switch key {
+		case "id":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.ID = string(in.String())
+			}
 		case "interface":
 			if in.IsNull() {
 				in.Skip()
@@ -544,6 +583,12 @@ func easyjson6601e8cdDecodeGithubComGalptCakeStatsPkgTypes3(in *jlexer.Lexer, ou
 				in.Skip()
 			} else {
 				out.Handle = string(in.String())
+			}
+		case "parent":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Parent = string(in.String())
 			}
 		case "direction":
 			if in.IsNull() {
@@ -787,14 +832,24 @@ func easyjson6601e8cdEncodeGithubComGalptCakeStatsPkgTypes3(out *jwriter.Writer,
 	first := true
 	_ = first
 	{
-		const prefix string = ",\"interface\":"
+		const prefix string = ",\"id\":"
 		out.RawString(prefix[1:])
+		out.String(string(in.ID))
+	}
+	{
+		const prefix string = ",\"interface\":"
+		out.RawString(prefix)
 		out.String(string(in.Interface))
 	}
 	{
 		const prefix string = ",\"handle\":"
 		out.RawString(prefix)
 		out.String(string(in.Handle))
+	}
+	{
+		const prefix string = ",\"parent\":"
+		out.RawString(prefix)
+		out.String(string(in.Parent))
 	}
 	{
 		const prefix string = ",\"direction\":"

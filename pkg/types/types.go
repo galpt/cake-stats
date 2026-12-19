@@ -1,12 +1,11 @@
+// Package types defines the data that cake-stats collects and serves.
 package types
 
 import "time"
 
 //go:generate easyjson -all
 
-// CakeTier holds per-tier statistics from the CAKE table section. All counters
-// use uint64 to handle arbitrarily large values without overflow.
-// (Fields are identical to those in the parser package.)
+// CakeTier holds the statistics of one CAKE tin.
 type CakeTier struct {
 	Name     string `json:"name"`
 	Thresh   string `json:"thresh"`
@@ -31,10 +30,17 @@ type CakeTier struct {
 	Quantum  uint64 `json:"quantum"`
 }
 
-// CakeStats holds all parsed information for a single CAKE qdisc instance.
+// CakeStats holds the configuration and statistics of one CAKE instance.
 type CakeStats struct {
-	Interface    string `json:"interface"`
-	Handle       string `json:"handle"`
+	// ID identifies the instance across polls. It is the interface name for a
+	// root qdisc. For a child qdisc the class ID of its parent follows, after a
+	// space, as several instances can share one interface.
+	ID        string `json:"id"`
+	Interface string `json:"interface"`
+	Handle    string `json:"handle"`
+	// Parent is the class ID of the parent, such as "1:10", or empty for a
+	// root qdisc.
+	Parent       string `json:"parent"`
 	Direction    string `json:"direction"`
 	Bandwidth    string `json:"bandwidth"`
 	DiffservMode string `json:"diffserv_mode"`
@@ -43,15 +49,10 @@ type CakeStats struct {
 	DualMode     string `json:"dual_mode"`
 	FwmarkMask   string `json:"fwmark_mask"`
 	NATEnabled   bool   `json:"nat_enabled"`
-	// ATMMode stores the framing-compensation mode string exactly as tc prints
-	// it: "atm", "ptm", or "noatm" (also matched by the "raw" keyword).
-	// Replaces the old ATMEnabled bool which collapsed atm and ptm into one.
+	// ATMMode is the framing compensation: "atm", "ptm" or "noatm".
 	ATMMode string `json:"atm_mode"`
-	// MPU stores the minimum packet unit value when configured (e.g. "84").
-	// Empty string means the mpu parameter was absent or zero.
-	MPU string `json:"mpu"`
-	// WashEnabled is true when CAKE is configured with the "wash" keyword,
-	// which re-marks DSCP on forwarded packets.  False means "nowash".
+	// MPU is the minimum packet unit, or empty if none is configured.
+	MPU         string `json:"mpu"`
 	WashEnabled bool   `json:"wash_enabled"`
 	MemLimit    string `json:"memlimit"`
 	RawHeader   string `json:"raw_header"`
@@ -78,32 +79,38 @@ type CakeStats struct {
 	Tiers     []CakeTier `json:"tiers"`
 	UpdatedAt time.Time  `json:"updated_at"`
 
-	// Computed per-poll by HistoryStore.Record — not parsed from tc output.
-	// Zero on the first poll (no previous sample to diff against).
+	// The fields below are computed by history.Store. The rates are zero on the
+	// first poll, as there is no earlier sample to compare with.
 	TxBytesPerS  float64 `json:"tx_bytes_per_s"`
 	DropsPerS    float64 `json:"drops_per_s"`
 	MaxAvDelayMs float64 `json:"max_av_delay_ms"`
 	MaxPkDelayMs float64 `json:"max_pk_delay_ms"`
 }
 
-// HistorySample is one time-series data point for a single CAKE interface.
-// All numeric values are float64 so they can be directly consumed by charting
-// libraries (uPlot, Chart.js, etc.).
+// HistorySample is one point of the history of a CAKE instance.
 type HistorySample struct {
-	T  int64   `json:"t"`  // unix timestamp (seconds)
-	Tx float64 `json:"tx"` // bytes transmitted per second (TX throughput)
-	Av float64 `json:"av"` // max av_delay across all tiers (milliseconds)
-	Pk float64 `json:"pk"` // max pk_delay across all tiers (milliseconds)
-	Dr float64 `json:"dr"` // packet drops per second
+	T  float64 `json:"t"`  // Unix time in seconds, with millisecond precision
+	Tx float64 `json:"tx"` // Throughput in bytes per second
+	Av float64 `json:"av"` // Highest average delay of any tin, in milliseconds
+	Pk float64 `json:"pk"` // Highest peak delay of any tin, in milliseconds
+	Dr float64 `json:"dr"` // Dropped packets per second
 }
 
-// StatsResponse is the JSON message sent to clients containing the current
-// interface statistics along with a timestamp.
+// StatsResponse is the message sent to clients on every poll.
 type StatsResponse struct {
 	Interfaces []CakeStats `json:"interfaces"`
-	UpdatedAt  string      `json:"updated_at"`
+	// UpdatedAt is the Unix time of the last successful poll, in the form used
+	// by HistorySample. It is zero if no poll has succeeded.
+	UpdatedAt float64 `json:"updated_at"`
+	// IntervalMs is the time between polls, in milliseconds.
+	IntervalMs int64 `json:"interval_ms"`
+	// HistoryCapacity is the number of samples kept per instance.
+	HistoryCapacity int `json:"history_capacity"`
+	// Error explains why the latest poll failed. It is empty if the poll
+	// succeeded.
+	Error string `json:"error"`
 }
 
-// HistoryResponse is the serializable representation of the in-memory history
-// store.  It's a map from interface name to an ordered slice of samples.
+// HistoryResponse maps the ID of each CAKE instance to its samples, oldest
+// first.
 type HistoryResponse map[string][]HistorySample

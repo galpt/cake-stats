@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>cake-stats</title>
+  <link rel="icon" href="data:,">
+  <style>{{style}}</style>
+</head>
+<body>
+  <header class="bar">
+    <h1>cake-stats</h1>
+    <span id="count" class="muted"></span>
+    <span id="status" class="status" role="status">connecting</span>
+    <span class="muted">updated <time id="updated">–</time></span>
+  </header>
+  <p id="error" class="error" role="alert" hidden></p>
+  <main id="cards"></main>
+  <p id="notice" class="notice">Waiting for data…</p>
+  <noscript><p class="notice">This page requires JavaScript.</p></noscript>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="panel">
+      <div class="panel-bar">
+        <h2 id="dialog-title"></h2>
+        <button id="dialog-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <p id="dialog-notice" class="notice"></p>
+      <div id="dialog-charts"></div>
+    </div>
+  </dialog>
+  <script>{{script}}</script>
+</body>
+</html>

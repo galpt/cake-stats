@@ -1,0 +1,63 @@
+qdisc cake_mq 1: dev ifb4eth1 root refcnt 6 bandwidth 750Mbit diffserv4 flows ingress nonat nowash no-ack-filter split-gso rtt 1ms raw overhead 0 
+qdisc cake 0: dev ifb4eth1 parent 1:1 refcnt 2 bandwidth 750Mbit diffserv4 flows nonat nowash no-ack-filter split-gso rtt 1ms raw overhead 0 
+ Sent 100000000 bytes 300000 pkt (dropped 10, overlimits 500000 requeues 0)
+ backlog 0b 0p requeues 0
+ memory used: 50000b of 7500000b
+ capacity estimate: 750Mbit
+ min/max network layer size:           46 /    1500
+ min/max overhead-adjusted size:       46 /    1500
+ average network hdr offset:           14
+
+                   Bulk  Best Effort        Video        Voice
+  thresh       46875Kbit      750Mbit      375Mbit   187500Kbit
+  target            1ms          1ms          1ms          1ms
+  interval         20ms         20ms         20ms         20ms
+  pk_delay          0us       11.4ms        7.2ms       2.31ms
+  av_delay          0us       2.77ms        629us        487us
+  sp_delay          0us        250us        161us        188us
+  backlog            0b           0b           0b           0b
+  pkts                7      7284229        20507        53248
+  bytes             448   9000000000     12900000      6400000
+  way_inds            0        42755            0            0
+  way_miss            7         4962         1025          322
+  way_cols            0            0            0            0
+  drops               0       318502            6            3
+  marks               0            0            0            0
+  ack_drop            0            0            0            0
+  sp_flows            0           10            4            4
+  bk_flows            0           27            0            0
+  un_flows            0            0            0            0
+  max_len            74        45420        24830        33325
+  quantum          1514         1514         1514         1514
+
+qdisc cake 0: dev ifb4eth1 parent 1:2 refcnt 2 bandwidth 750Mbit diffserv4 flows nonat nowash no-ack-filter split-gso rtt 1ms raw overhead 0 
+ Sent 50000000 bytes 100000 pkt (dropped 5, overlimits 200000 requeues 0)
+ backlog 0b 0p requeues 0
+ memory used: 25000b of 7500000b
+ capacity estimate: 750Mbit
+ min/max network layer size:           46 /    1500
+ min/max overhead-adjusted size:       46 /    1500
+ average network hdr offset:           14
+
+                   Bulk  Best Effort        Video        Voice
+  thresh       46875Kbit      750Mbit      375Mbit   187500Kbit
+  target            1ms          1ms          1ms          1ms
+  interval         20ms         20ms         20ms         20ms
+  pk_delay          0us        5.0ms        3.0ms       1.0ms
+  av_delay          0us        1.0ms        200us        150us
+  sp_delay          0us        100us         50us         60us
+  backlog            0b           0b           0b           0b
+  pkts                3         500000        5000        10000
+  bytes             200      500000000      5000000      2000000
+  way_inds            0         10000            0            0
+  way_miss            3          2000          100           50
+  way_cols            0             0            0            0
+  drops               0          1000            1            0
+  marks               0             0            0            0
+  ack_drop            0             0            0            0
+  sp_flows            0             3            1            1
+  bk_flows            0             5            0            0
+  un_flows            0             0            0            0
+  max_len            50         20000        10000         5000
+  quantum          1514          1514         1514         1514
+

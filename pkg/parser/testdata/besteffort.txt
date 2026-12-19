@@ -1,0 +1,36 @@
+qdisc noqueue 0: dev lo root refcnt 2 
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc mq 0: dev eth0 root 
+ Sent 2945616358 bytes 1973175 pkt (dropped 0, overlimits 0 requeues 749) 
+ backlog 0b 0p requeues 749
+qdisc cake 8005: dev eth1 root refcnt 17 bandwidth 22500Kbit besteffort triple-isolate nat nowash no-ack-filter split-gso rtt 100ms raw overhead 0 
+ Sent 137306352 bytes 1053588 pkt (dropped 1449, overlimits 1694970 requeues 49) 
+ backlog 0b 0p requeues 49
+ memory used: 4097Kb of 4Mb
+ capacity estimate: 22500Kbit
+ min/max network layer size:           42 /    1514
+ min/max overhead-adjusted size:       42 /    1514
+ average network hdr offset:           14
+
+                  Tin 0
+  thresh      22500Kbit
+  target            5ms
+  interval        100ms
+  pk_delay       3.26ms
+  av_delay       1.21ms
+  sp_delay          4us
+  backlog            0b
+  pkts          1055037
+  bytes       137632238
+  way_inds           86
+  way_miss          274
+  way_cols            0
+  drops            1449
+  marks               0
+  ack_drop            0
+  sp_flows            1
+  bk_flows            1
+  un_flows            0
+  max_len         16654
+  quantum           686

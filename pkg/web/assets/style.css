@@ -1,0 +1,335 @@
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 100 800;
+  src: url("{{font}}") format("woff2");
+}
+
+:root {
+  --page: #2d3c59;
+  --bar: #0f1b2d;
+  --heading: #162238;
+  --surface: #1e2d47;
+  --line: #3d5070;
+  --text: #fff;
+  --soft: #a9c1da;
+  --muted: #8fa9c8;
+  --blue: #6fabe3;
+  --green: #4db38a;
+  --red: #f08080;
+  color-scheme: dark;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+/* An author rule such as "display: flex" would otherwise win over hidden. */
+[hidden] {
+  display: none !important;
+}
+
+html {
+  background: var(--page);
+  scrollbar-color: var(--line) var(--surface);
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+body, button, table {
+  color: var(--text);
+  font: 12px/1.5 "JetBrains Mono", ui-monospace, monospace;
+  font-variant-ligatures: none;
+}
+
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.muted { color: var(--muted); }
+.good { color: var(--green); }
+.bad { color: var(--red); }
+
+/* Top bar */
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 8px 16px;
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
+}
+
+.bar h1 {
+  color: var(--blue);
+  font-size: 16px;
+  letter-spacing: 0.1em;
+}
+
+.status {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.status[data-state="connected"] { color: var(--green); }
+.status[data-state="reconnecting"] { color: var(--red); }
+
+.error {
+  padding: 8px 16px;
+  overflow-wrap: anywhere;
+  color: var(--red);
+  background: var(--heading);
+  border-bottom: 1px solid var(--red);
+}
+
+.notice {
+  padding: 48px 16px;
+  color: var(--soft);
+  text-align: center;
+}
+
+/* Cards */
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 1536px;
+  margin: 0 auto;
+}
+
+main:not(:empty) {
+  padding: 12px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.trends {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  width: 100%;
+  padding: 8px 16px;
+  font-size: 11px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.trends:hover { background: var(--heading); }
+
+.trend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trend .label {
+  width: 80px;
+  color: var(--muted);
+}
+
+.trend .value {
+  width: 88px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.trend svg {
+  width: 100px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.trend.delay { color: var(--blue); }
+
+.hint {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 16px;
+  background: var(--heading);
+  border-bottom: 1px solid var(--line);
+}
+
+/* A name in a right-to-left script must not reorder the text around it. */
+.title h2 {
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  unicode-bidi: isolate;
+}
+
+.direction {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.direction.ingress { color: var(--blue); }
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  padding: 0;
+  color: var(--soft);
+  list-style: none;
+}
+
+.options li:not([hidden]) ~ li::before {
+  content: "·";
+  margin-right: 8px;
+  color: var(--muted);
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 4px 32px;
+  padding: 8px 16px;
+}
+
+/* Tin table */
+
+.scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.scroll th, .scroll td {
+  min-width: 112px;
+  padding: 4px 12px;
+  text-align: right;
+  white-space: nowrap;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.scroll th {
+  color: var(--soft);
+  font-weight: 500;
+}
+
+.scroll thead th {
+  background: var(--heading);
+  font-weight: 600;
+}
+
+.scroll th:first-child {
+  width: 112px;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  background: var(--surface);
+  border-left: 0;
+  border-right: 1px solid var(--line);
+}
+
+.scroll thead th:first-child {
+  color: var(--blue);
+  background: var(--bar);
+}
+
+.scroll th + td, .scroll th + th { border-left: 0; }
+.scroll .group > * { border-top: 2px solid var(--blue); }
+
+.group-name {
+  display: block;
+  color: var(--blue);
+  font-size: 10px;
+}
+
+/* History dialog */
+
+dialog {
+  width: min(896px, calc(100vw - 16px));
+  max-width: none;
+  max-height: 92vh;
+  margin: auto;
+  padding: 0;
+  color: inherit;
+  background: var(--bar);
+  border: 1px solid var(--line);
+}
+
+dialog::backdrop { background: rgb(0 0 0 / 80%); }
+
+.panel-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
+}
+
+.panel-bar h2 {
+  overflow-wrap: anywhere;
+  color: var(--blue);
+  font-size: 14px;
+}
+
+.panel-bar button {
+  min-width: 36px;
+  min-height: 36px;
+  color: var(--soft);
+  font-size: 16px;
+}
+
+#dialog-charts { padding: 16px; }
+.chart + .chart { margin-top: 24px; }
+
+.chart h3 {
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.chart .u-legend {
+  width: auto;
+  color: var(--soft);
+  font-size: 11px;
+}
+
+@media (max-width: 640px) {
+  .hint { display: none; }
+  .status { margin-left: 0; }
+  .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+  .totals div { overflow-wrap: anywhere; }
+}
