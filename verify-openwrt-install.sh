@@ -1,5 +1,5 @@
 #!/bin/sh
-# Verify that cake-stats is correctly installed and enabled on OpenWrt.
+# Checks that cake-stats is installed, enabled and running on OpenWrt.
 
 set -u
 
@@ -120,4 +120,4 @@ if [ "$failures" -eq 0 ]; then
 fi
 
 log_error "Verification failed with ${failures} problem(s)"
-	exit 1
+exit 1

@@ -1,40 +1,23 @@
 #!/bin/sh
-# cake-stats installation script
-# Supports OpenWrt (procd/init.d), systemd Linux distros, and bare Linux.
+# Installs cake-stats on OpenWrt (procd), on Linux with systemd, or as a plain
+# binary on any other Linux.
 # Usage: sh install.sh [--port PORT] [--interval INTERVAL]
 #
-# Requirements: tc (iproute2), wget or curl
+# Requirements: tc (iproute2), and one of wget, curl or uclient-fetch.
 
 set -e
 
-VERSION="1.0.0"
-BINARY_NAME="cake-stats"
 SERVICE_NAME="cake-stats"
-BINARY_PATH="/usr/bin/${BINARY_NAME}"
+BINARY_PATH="/usr/bin/${SERVICE_NAME}"
 REPO_URL="https://github.com/galpt/cake-stats"
+RAW_URL="https://raw.githubusercontent.com/galpt/cake-stats/main"
+SCRIPT_DIR=$(dirname "$0")
 DEFAULT_PORT="11112"
 DEFAULT_INTERVAL="1s"
 
-# Allow environment overrides
 PORT="${CAKE_STATS_PORT:-$DEFAULT_PORT}"
 INTERVAL="${CAKE_STATS_INTERVAL:-$DEFAULT_INTERVAL}"
-
-# Parse CLI flags
-while [ "$#" -gt 0 ]; do
-    case "$1" in
-        --port) PORT="$2"; shift 2 ;;
-        --interval) INTERVAL="$2"; shift 2 ;;
-        --help|-h)
-            echo "Usage: $0 [--port PORT] [--interval INTERVAL]"
-            echo "  --port PORT          Web UI port (default: $DEFAULT_PORT)"
-            echo "  --interval INTERVAL  Poll interval e.g. 1s, 500ms (default: $DEFAULT_INTERVAL)"
-            exit 0
-            ;;
-        *) echo "Unknown option: $1"; exit 1 ;;
-    esac
-done
-
-# ---- Colour helpers -------------------------------------------------------
+TMP_DIR=""
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -42,56 +25,81 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
-log_info()    { printf "${BLUE}[INFO]${NC} %s\n" "$1"; }
-log_ok()      { printf "${GREEN}[OK]${NC}   %s\n" "$1"; }
-log_warn()    { printf "${YELLOW}[WARN]${NC} %s\n" "$1"; }
-log_error()   { printf "${RED}[ERROR]${NC} %s\n" "$1"; }
+log_info()  { printf "${BLUE}[INFO]${NC} %s\n" "$1"; }
+log_ok()    { printf "${GREEN}[OK]${NC}   %s\n" "$1"; }
+log_warn()  { printf "${YELLOW}[WARN]${NC} %s\n" "$1"; }
+log_error() { printf "${RED}[ERROR]${NC} %s\n" "$1" >&2; }
+
+die() {
+    log_error "$1"
+    exit 1
+}
+
+# ---- Options --------------------------------------------------------------
+
+usage() {
+    echo "Usage: $0 [--port PORT] [--interval INTERVAL]"
+    echo "  --port PORT          TCP port of the web interface (default: $DEFAULT_PORT)"
+    echo "  --interval INTERVAL  time between polls, e.g., 1s or 500ms (default: $DEFAULT_INTERVAL)"
+}
+
+parse_options() {
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --port|--interval)
+                [ "$#" -ge 2 ] || die "$1 requires a value."
+                if [ "$1" = "--port" ]; then PORT="$2"; else INTERVAL="$2"; fi
+                shift 2
+                ;;
+            --help|-h) usage; exit 0 ;;
+            *) die "Unknown option: $1" ;;
+        esac
+    done
+    # The values are written to service files, so nothing else may pass.
+    case "$PORT" in
+        ''|*[!0-9]*|??????*) die "Invalid port: $PORT" ;;
+    esac
+    if [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then
+        die "Invalid port: $PORT"
+    fi
+    case "$INTERVAL" in
+        [0-9]*[smh]) ;;
+        *) die "Invalid interval: $INTERVAL" ;;
+    esac
+    case "$INTERVAL" in
+        *[!0-9.smh]*) die "Invalid interval: $INTERVAL" ;;
+    esac
+}
 
 # ---- Pre-flight checks ----------------------------------------------------
 
 check_root() {
-    if [ "$(id -u)" -ne 0 ]; then
-        log_error "Please run as root: sudo $0"
-        exit 1
-    fi
+    [ "$(id -u)" -eq 0 ] || die "This script must be run as root."
 }
 
 check_deps() {
-    if ! command -v tc > /dev/null 2>&1 && \
-       ! [ -x /sbin/tc ] && \
-       ! [ -x /usr/sbin/tc ]; then
-        log_error "'tc' (iproute2) is required but not found."
-        exit 1
-    fi
-    if ! command -v wget        > /dev/null 2>&1 && \
-       ! command -v curl        > /dev/null 2>&1 && \
-       ! command -v uclient-fetch > /dev/null 2>&1; then
-        log_error "A download tool is required (wget, curl, or uclient-fetch) but none were found."
-        exit 1
-    fi
-    log_ok "Dependencies OK"
+    command -v tc > /dev/null 2>&1 || [ -x /sbin/tc ] || [ -x /usr/sbin/tc ] ||
+        die "tc (iproute2) is required, but was not found."
+    log_ok "The dependencies are present."
 }
 
 # ---- Architecture detection -----------------------------------------------
 
-# Detect whether a "mips" or "mips64" system is little-endian.
-# Linux's uname -m always reports "mips" regardless of endianness, so we
-# need alternative signals.  Prints "le" for little-endian, or nothing (empty
-# string) for big-endian, matching the cake-stats release asset naming
-# convention (linux-mips vs linux-mipsle).
+# Prints "le" on a little-endian MIPS system, and nothing on a big-endian one.
+# The output completes the name of a release asset, e.g., linux-mipsle. It
+# cannot be derived from "uname -m", which prints "mips" for both.
 detect_mips_endianness() {
-    # Layer 1: OpenWrt release file (covers >99% of MIPS router installations)
+    # DISTRIB_ARCH starts with mipsel or mips64el on a little-endian system.
     if [ -f /etc/openwrt_release ]; then
-        # DISTRIB_ARCH encodes endianness: mipsel_*, mips64el_* = little-endian
         local dist_arch
         dist_arch=$(grep '^DISTRIB_ARCH=' /etc/openwrt_release 2>/dev/null | head -1 | cut -d"'" -f2)
         case "$dist_arch" in
             mipsel*|mips64el*) echo "le"; return ;;
-            mips*|mips64*)     return ;;   # big-endian; print nothing
+            mips*) return ;;
         esac
     fi
 
-    # Layer 2: /proc/cpuinfo — some MIPS kernels expose a "byte order" field
+    # Some MIPS kernels report the byte order.
     if [ -r /proc/cpuinfo ]; then
         local order
         order=$(grep -i 'byte order' /proc/cpuinfo 2>/dev/null | head -1 | tr '[:upper:]' '[:lower:]')
@@ -101,7 +109,7 @@ detect_mips_endianness() {
         esac
     fi
 
-    # Layer 3: readelf on a known ELF binary — authoritative when available
+    # The header of any native binary states the byte order.
     if command -v readelf >/dev/null 2>&1 && [ -r /bin/sh ]; then
         if readelf -h /bin/sh 2>/dev/null | grep -qi 'little endian'; then
             echo "le"; return
@@ -109,9 +117,6 @@ detect_mips_endianness() {
             return
         fi
     fi
-
-    # Layer 4: fallback — default to big-endian (historical convention).
-    # Prints nothing, so the caller gets "linux-mips" / "linux-mips64".
 }
 
 detect_arch() {
@@ -130,15 +135,12 @@ detect_arch() {
         mips64)
             suffix=$(detect_mips_endianness)
             echo "linux-mips64${suffix}" ;;
-        mips64el|mips64le)echo "linux-mips64le" ;;
+        mips64el|mips64le) echo "linux-mips64le" ;;
         *)
-            log_error "Unsupported architecture: $arch"
-            exit 1
+            die "Unsupported architecture: $arch"
             ;;
     esac
 }
-
-# ---- OS detection ---------------------------------------------------------
 
 detect_os() {
     if [ -f /etc/openwrt_release ]; then
@@ -150,166 +152,72 @@ detect_os() {
     fi
 }
 
-# ---- Download & install binary --------------------------------------------
+# ---- Download & installation ----------------------------------------------
 
-download_binary() {
-    local arch name url tmp_dir
-    arch=$(detect_arch)
-    name="${BINARY_NAME}-${arch}"
-    url="${REPO_URL}/releases/latest/download/${name}.tar.gz"
-
-    log_info "Downloading ${name} from GitHub Releases..."
-
-    tmp_dir=$(mktemp -d)
-    # shellcheck disable=SC2064
-    trap "rm -rf '$tmp_dir'" EXIT INT TERM
-
-    if command -v wget > /dev/null 2>&1; then
-        wget -q --show-progress "$url" -O "${tmp_dir}/${name}.tar.gz" || {
-            log_error "Download failed: $url"
-            exit 1
-        }
-    elif command -v curl > /dev/null 2>&1; then
-        curl -fSL "$url" -o "${tmp_dir}/${name}.tar.gz" || {
-            log_error "Download failed: $url"
-            exit 1
-        }
-    else
-        # uclient-fetch is the built-in downloader on OpenWrt builds that ship
-        # without wget or curl (e.g. apk-based OpenWrt 25.x on the N5105).
-        uclient-fetch -O "${tmp_dir}/${name}.tar.gz" "$url" || {
-            log_error "Download failed: $url"
-            exit 1
-        }
-    fi
-
-    tar -xzf "${tmp_dir}/${name}.tar.gz" -C "$tmp_dir" || {
-        log_error "Failed to extract archive."
-        exit 1
-    }
-
-    cp "${tmp_dir}/${name}" "$BINARY_PATH" && chmod 755 "$BINARY_PATH" || {
-        log_error "Failed to install binary to $BINARY_PATH"
-        exit 1
-    }
-
-    log_ok "Binary installed: $BINARY_PATH"
+# Saves a URL to a file with the first tool that succeeds. Some versions of wget
+# on OpenWrt lack HTTPS support, so a failure does not rule out the next tool.
+fetch() {
+    local url="$1" file="$2"
+    if command -v curl > /dev/null 2>&1 && curl -fsSL "$url" -o "$file"; then return 0; fi
+    if command -v wget > /dev/null 2>&1 && wget -q -O "$file" "$url"; then return 0; fi
+    if command -v uclient-fetch > /dev/null 2>&1 && uclient-fetch -q -O "$file" "$url"; then return 0; fi
+    die "The download failed: $url"
 }
 
-# ---- OpenWrt service setup -----------------------------------------------
+# Replaces a file in one step, as a running program cannot be overwritten.
+install_file() {
+    local source="$1" target="$2"
+    mkdir -p "$(dirname "$target")"
+    cp "$source" "${target}.new"
+    chmod 755 "${target}.new"
+    mv "${target}.new" "$target"
+}
+
+install_binary() {
+    local name
+    name="${SERVICE_NAME}-$(detect_arch)"
+    log_info "Downloading ${name}..."
+    fetch "${REPO_URL}/releases/latest/download/${name}.tar.gz" "${TMP_DIR}/archive.tar.gz"
+    tar -xzf "${TMP_DIR}/archive.tar.gz" -C "$TMP_DIR" || die "The archive could not be extracted."
+    install_file "${TMP_DIR}/${name}" "$BINARY_PATH"
+    log_ok "The binary was installed at ${BINARY_PATH}."
+}
+
+# ---- OpenWrt ----------------------------------------------------------------
+
+# Installs a file of the repository at the same path on the device. The file is
+# taken from the clone that holds this script, or else from GitHub.
+install_openwrt_file() {
+    local path="$1" source="${SCRIPT_DIR}/$1"
+    if [ ! -f "$source" ]; then
+        source="${TMP_DIR}/$(basename "$path").script"
+        fetch "${RAW_URL}/${path}" "$source"
+    fi
+    sed -e "s/^PORT=.*/PORT=\"${PORT}\"/" -e "s/^INTERVAL=.*/INTERVAL=\"${INTERVAL}\"/" \
+        "$source" > "${TMP_DIR}/edited"
+    install_file "${TMP_DIR}/edited" "/${path}"
+}
 
 install_openwrt_service() {
-    log_info "Installing OpenWrt init.d service..."
-
-    cat > /etc/init.d/${SERVICE_NAME} << INITEOF
-#!/bin/sh /etc/rc.common
-# ${SERVICE_NAME} - real-time CAKE SQM statistics web dashboard
-
-START=99
-STOP=10
-USE_PROCD=1
-
-PROG="${BINARY_PATH}"
-HOST="\${CAKE_STATS_HOST:-0.0.0.0}"
-PORT="\${CAKE_STATS_PORT:-${PORT}}"
-INTERVAL="\${CAKE_STATS_INTERVAL:-${INTERVAL}}"
-
-start_service() {
-    logger -t ${SERVICE_NAME} "Registering procd instance on \$HOST:\$PORT (interval \$INTERVAL)"
-
-	procd_open_instance
-    procd_set_param command /bin/sh -c '
-        if [ ! -x "\$1" ]; then
-            logger -t ${SERVICE_NAME} "binary \$1 not found at startup, waiting"
-            until [ -x "\$1" ]; do
-                sleep 1
-            done
-        fi
-        logger -t ${SERVICE_NAME} "Launching on \$2:\$3 (interval \$4)"
-        exec "\$1" -host "\$2" -port "\$3" -interval "\$4"
-    ' sh "\$PROG" "\$HOST" "\$PORT" "\$INTERVAL"
-	procd_set_param pidfile /var/run/${SERVICE_NAME}.pid
-	procd_set_param stdout 1
-	procd_set_param stderr 1
-	procd_set_param respawn 3600 5 5
-	procd_close_instance
+    local init="/etc/init.d/${SERVICE_NAME}"
+    log_info "Installing the procd service..."
+    install_openwrt_file "etc/init.d/${SERVICE_NAME}"
+    install_openwrt_file "etc/hotplug.d/iface/99-${SERVICE_NAME}"
+    "$init" enable || die "The service could not be enabled."
+    "$init" stop 2> /dev/null || true
+    "$init" start || die "The service could not be started."
+    "$init" enabled || die "The service was started, but is not enabled at boot."
+    log_ok "The service was enabled and started."
 }
 
-stop_service() {
-	logger -t ${SERVICE_NAME} "Stopping"
-}
-
-reload_service() {
-	stop
-	start
-}
-
-service_triggers() {
-	procd_add_reload_trigger "${SERVICE_NAME}"
-}
-INITEOF
-
-    chmod 755 /etc/init.d/${SERVICE_NAME}
-
-    # Install hotplug script to start after boot and restart on CAKE changes
-    mkdir -p /etc/hotplug.d/iface
-    cat > /etc/hotplug.d/iface/99-${SERVICE_NAME} << HOTPLUGEOF
-#!/bin/sh
-# Start ${SERVICE_NAME} after boot if netifd finishes after rc.d boot, and
-# restart it when a CAKE interface changes.
-[ "\$ACTION" = "ifup" ] || [ "\$ACTION" = "ifupdate" ] || [ "\$ACTION" = "ifdown" ] || exit 0
-SERVICE="/etc/init.d/${SERVICE_NAME}"
-
-service_enabled() {
-    "\$SERVICE" enabled >/dev/null 2>&1
-}
-
-service_running() {
-    "\$SERVICE" running >/dev/null 2>&1
-}
-
-if [ "\$ACTION" = "ifup" ] || [ "\$ACTION" = "ifupdate" ]; then
-    if service_enabled && ! service_running; then
-        logger -t "${SERVICE_NAME}" "Interface \$INTERFACE \$ACTION detected, starting fallback service launch"
-        "\$SERVICE" start >/dev/null 2>&1 || true
-        exit 0
-    fi
-fi
-
-if tc qdisc show dev "\$INTERFACE" 2>/dev/null | grep -q "qdisc cake"; then
-    logger -t "${SERVICE_NAME}" "Interface \$INTERFACE \$ACTION, restarting"
-    "\$SERVICE" restart >/dev/null 2>&1 || true
-fi
-HOTPLUGEOF
-
-    chmod 755 /etc/hotplug.d/iface/99-${SERVICE_NAME}
-
-    if ! /etc/init.d/${SERVICE_NAME} enable; then
-        log_error "Failed to enable OpenWrt service"
-        exit 1
-    fi
-
-    if ! /etc/init.d/${SERVICE_NAME} start; then
-        log_error "Failed to start OpenWrt service"
-        exit 1
-    fi
-
-    if ! /etc/init.d/${SERVICE_NAME} enabled >/dev/null 2>&1; then
-        log_error "OpenWrt service was started but is not enabled for reboot"
-        exit 1
-    fi
-
-    log_ok "OpenWrt service enabled and started"
-}
-
-# ---- systemd service setup -----------------------------------------------
+# ---- systemd ----------------------------------------------------------------
 
 install_systemd_service() {
-    log_info "Installing systemd service..."
+    log_info "Installing the systemd service..."
 
     cat > /etc/systemd/system/${SERVICE_NAME}.service << SVCEOF
 [Unit]
-Description=cake-stats - real-time CAKE SQM statistics dashboard
+Description=Live statistics of CAKE
 After=network.target
 Wants=network.target
 
@@ -327,43 +235,31 @@ WantedBy=multi-user.target
 SVCEOF
 
     systemctl daemon-reload
-    systemctl enable "${SERVICE_NAME}" 2>/dev/null || true
-    systemctl start  "${SERVICE_NAME}"
-
-    log_ok "systemd service enabled and started"
-}
-
-# ---- Bare Linux (fallback) -----------------------------------------------
-
-install_bare_service() {
-    log_warn "No service manager detected. The binary is installed at ${BINARY_PATH}."
-    log_info "Run manually: ${BINARY_PATH} -port ${PORT} -interval ${INTERVAL}"
+    systemctl enable "$SERVICE_NAME"
+    systemctl restart "$SERVICE_NAME"
+    log_ok "The service was enabled and started."
 }
 
 # ---- Main -----------------------------------------------------------------
 
 main() {
-    log_info "cake-stats installer v${VERSION}"
+    parse_options "$@"
     check_root
     check_deps
+    TMP_DIR=$(mktemp -d)
+    trap 'rm -rf "$TMP_DIR"' EXIT
+    trap 'exit 1' INT TERM
 
-    download_binary
-
-    local os
-    os=$(detect_os)
-    log_info "Detected OS type: ${os}"
-
-    case "$os" in
-        openwrt)  install_openwrt_service ;;
-        systemd)  install_systemd_service ;;
-        linux)    install_bare_service ;;
+    install_binary
+    case "$(detect_os)" in
+        openwrt) install_openwrt_service ;;
+        systemd) install_systemd_service ;;
+        linux)
+            log_warn "No supported service manager was found."
+            log_info "Start the program with: ${BINARY_PATH} -port ${PORT} -interval ${INTERVAL}"
+            ;;
     esac
-
-    echo ""
-    log_ok "Installation complete!"
-    log_info "Web interface: http://<device-ip>:${PORT}"
-    log_info "API endpoint:  http://<device-ip>:${PORT}/api/stats"
-    echo ""
+    log_info "The web interface is at http://<device-ip>:${PORT}."
 }
 
 main "$@"

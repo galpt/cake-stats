@@ -1,6 +1,5 @@
 #!/bin/sh
-# cake-stats uninstallation script
-# Cleanly removes cake-stats from OpenWrt, systemd, and bare Linux systems.
+# Removes cake-stats and its service from OpenWrt or any other Linux.
 # Usage: sh uninstall.sh [--force]
 
 set -e
@@ -72,7 +71,6 @@ stop_systemd_service() {
         log_info "Stopping systemd service..."
         systemctl stop    "${SERVICE_NAME}" 2>/dev/null || true
         systemctl disable "${SERVICE_NAME}" 2>/dev/null || true
-        systemctl daemon-reload             2>/dev/null || true
         return 0
     fi
     return 1
@@ -99,6 +97,7 @@ remove_files() {
     remove_one "/etc/init.d/${SERVICE_NAME}"
     remove_one "/etc/hotplug.d/iface/99-${SERVICE_NAME}"
     remove_one "/etc/systemd/system/${SERVICE_NAME}.service"
+    # Versions before 1.0.31 also wrote a PID file.
     remove_one "/var/run/${SERVICE_NAME}.pid"
 
     if [ "$removed" -eq 0 ]; then
@@ -120,7 +119,6 @@ main() {
     stop_service
     remove_files
 
-    # Reload systemd if applicable
     if command -v systemctl > /dev/null 2>&1; then
         systemctl daemon-reload 2>/dev/null || true
     fi
