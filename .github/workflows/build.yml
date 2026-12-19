@@ -84,6 +84,9 @@ jobs:
       - name: Run tests
         run: go test -v ./...
 
+      - name: Run frontend tests
+        run: node --test pkg/web/tests/*.test.js
+
       - name: Run vet
         run: go vet ./...
 
